@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: corebank-postgres
+    environment:
+      POSTGRES_USER: corebank
+      POSTGRES_PASSWORD: corebank_dev_password
+      POSTGRES_DB: corebank
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
