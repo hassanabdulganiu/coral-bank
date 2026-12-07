@@ -6,6 +6,7 @@ export interface AuthUser {
   fullName: string;
   role: Role;
   totpEnabled?: boolean;
+  avatarUrl?: string | null;
 }
 
 export interface Account {

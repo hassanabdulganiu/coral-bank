@@ -130,6 +130,68 @@ export function App() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <label
+              title="Click to update profile picture"
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: '999px',
+                overflow: 'hidden',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: '#1e293b',
+                border: '1px solid rgba(148, 163, 184, 0.3)',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                color: '#93c5fd',
+                flexShrink: 0,
+              }}
+            >
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.fullName}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                user.fullName
+                  .split(' ')
+                  .map((p) => p[0])
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 350_000) {
+                    window.alert('Please choose an image smaller than 350KB.');
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = async () => {
+                    const dataUrl = typeof reader.result === 'string' ? reader.result : null;
+                    if (!dataUrl) return;
+                    try {
+                      const res = await apiFetch<{ avatarUrl: string | null }>('/auth/avatar', {
+                        method: 'POST',
+                        body: JSON.stringify({ avatarUrl: dataUrl }),
+                      });
+                      setUser((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : prev));
+                    } catch (err) {
+                      window.alert(err instanceof Error ? err.message : 'Failed to upload avatar');
+                    }
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
             <span style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
               {user.fullName} ({user.email})
             </span>

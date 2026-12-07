@@ -512,16 +512,30 @@ export function createAuthRouter(pool: DbPool): Router {
   );
 
   router.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
-    const result = await pool.query<{ totp_enabled: boolean }>(
-      `SELECT totp_enabled FROM users WHERE id = $1`,
+    const result = await pool.query<{ totp_enabled: boolean; avatar_url: string | null }>(
+      `SELECT totp_enabled, avatar_url FROM users WHERE id = $1`,
       [req.user!.id]
     );
     res.json({
       user: {
         ...req.user,
         totpEnabled: Boolean(result.rows[0]?.totp_enabled),
+        avatarUrl: result.rows[0]?.avatar_url ?? null,
       },
     });
+  });
+
+  router.post('/avatar', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const avatarUrl = typeof req.body?.avatarUrl === 'string' ? req.body.avatarUrl.trim() : null;
+    if (avatarUrl && avatarUrl.length > 500_000) {
+      res.status(400).json({ error: 'Profile picture is too large (max 350KB)' });
+      return;
+    }
+    await pool.query(`UPDATE users SET avatar_url = $1 WHERE id = $2`, [
+      avatarUrl || null,
+      req.user!.id,
+    ]);
+    res.json({ avatarUrl: avatarUrl || null });
   });
 
   return router;
