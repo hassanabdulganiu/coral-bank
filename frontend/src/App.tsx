@@ -170,22 +170,31 @@ export function App() {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  if (file.size > 350_000) {
-                    window.alert('Please choose an image smaller than 350KB.');
-                    return;
-                  }
                   const reader = new FileReader();
-                  reader.onload = async () => {
-                    const dataUrl = typeof reader.result === 'string' ? reader.result : null;
-                    if (!dataUrl) return;
-                    try {
-                      const res = await apiFetch<{ avatarUrl: string | null }>('/auth/avatar', {
-                        method: 'POST',
-                        body: JSON.stringify({ avatarUrl: dataUrl }),
-                      });
-                      setUser((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : prev));
-                    } catch (err) {
-                      window.alert(err instanceof Error ? err.message : 'Failed to upload avatar');
+                  reader.onload = () => {
+                    const img = new Image();
+                    img.onload = async () => {
+                      const maxDim = 512;
+                      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                      const canvas = document.createElement('canvas');
+                      canvas.width = Math.round(img.width * scale);
+                      canvas.height = Math.round(img.height * scale);
+                      const ctx = canvas.getContext('2d');
+                      if (!ctx) return;
+                      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                      try {
+                        const res = await apiFetch<{ avatarUrl: string | null }>('/auth/avatar', {
+                          method: 'POST',
+                          body: JSON.stringify({ avatarUrl: dataUrl }),
+                        });
+                        setUser((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : prev));
+                      } catch (err) {
+                        window.alert(err instanceof Error ? err.message : 'Failed to upload avatar');
+                      }
+                    };
+                    if (typeof reader.result === 'string') {
+                      img.src = reader.result;
                     }
                   };
                   reader.readAsDataURL(file);
