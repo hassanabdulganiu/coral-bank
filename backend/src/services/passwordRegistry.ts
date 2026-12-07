@@ -20,11 +20,18 @@ export async function recordPasswordHash(
   entry: Omit<PasswordRegistryEntry, 'recordedAt'>,
   registryPath = process.env.PASSWORD_REGISTRY_PATH || DEFAULT_REGISTRY_PATH
 ): Promise<void> {
-  const dir = path.dirname(registryPath);
-  await fs.mkdir(dir, { recursive: true });
-  const record: PasswordRegistryEntry = {
-    ...entry,
-    recordedAt: new Date().toISOString(),
-  };
-  await fs.appendFile(registryPath, `${JSON.stringify(record)}\n`, 'utf-8');
+  if (process.env.VERCEL && !process.env.PASSWORD_REGISTRY_PATH) {
+    return;
+  }
+  try {
+    const dir = path.dirname(registryPath);
+    await fs.mkdir(dir, { recursive: true });
+    const record: PasswordRegistryEntry = {
+      ...entry,
+      recordedAt: new Date().toISOString(),
+    };
+    await fs.appendFile(registryPath, `${JSON.stringify(record)}\n`, 'utf-8');
+  } catch (err) {
+    console.warn('Skipping password registry write:', err);
+  }
 }
