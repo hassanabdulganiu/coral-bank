@@ -93,6 +93,8 @@ export function CustomerLanding({
   const [selectedLoanId, setSelectedLoanId] = useState<string>('home-mortgage');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState('');
   const [fullName, setFullName] = useState('');
   const [tempToken, setTempToken] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -118,12 +120,24 @@ export function CustomerLanding({
         return;
       }
 
+      if (authModal === 'register' && !verificationToken) {
+        const res = await apiFetch<{ verificationToken: string }>(
+          '/auth/register/send-code',
+          {
+            method: 'POST',
+            body: JSON.stringify({ email }),
+          }
+        );
+        setVerificationToken(res.verificationToken);
+        return;
+      }
+
       const endpoint =
         authModal === 'login' ? '/auth/login' : '/auth/register';
       const body =
         authModal === 'login'
           ? { email, password, portal: 'customer' }
-          : { email, password, fullName };
+          : { email, password, fullName, verificationCode, verificationToken };
       const data = await apiFetch<{
         token?: string;
         user?: AuthUser;
@@ -152,6 +166,8 @@ export function CustomerLanding({
     setError(null);
     setTempToken(null);
     setTwoFactorCode('');
+    setVerificationToken(null);
+    setVerificationCode('');
     setAuthModal(mode);
   }
 
@@ -925,6 +941,24 @@ export function CustomerLanding({
                 </>
               )}
 
+              {authModal === 'register' && verificationToken && (
+                <div>
+                  <label className="label">
+                    Verification Code (sent to {email})
+                  </label>
+                  <input
+                    className="input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter 6-digit code"
+                  />
+                </div>
+              )}
+
               <button
                 className="btn"
                 type="submit"
@@ -937,7 +971,9 @@ export function CustomerLanding({
                   ? 'Verify 2FA Code'
                   : authModal === 'login'
                   ? 'Sign In'
-                  : 'Open Checking Account'}
+                  : verificationToken
+                  ? 'Verify & Create Account'
+                  : 'Create Account'}
               </button>
             </form>
           </div>

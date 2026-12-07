@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { DbPool, withTransaction } from '../db/pool.js';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../middleware/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { recordAuditLog } from '../services/auditService.js';
+import { sendVerificationEmail } from '../services/emailService.js';
 import { recordPasswordHash } from '../services/passwordRegistry.js';
 import { generateTotpSecret, verifyTotpCode } from '../services/totp.js';
 import type { Role } from '../types.js';
@@ -28,10 +30,16 @@ const verify2FALoginSchema = z.object({
   code: z.string().length(6),
 });
 
+const sendCodeSchema = z.object({
+  email: z.string().email(),
+});
+
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   fullName: z.string().min(2).max(100),
+  verificationCode: z.string().length(6).optional(),
+  verificationToken: z.string().min(1).optional(),
 });
 
 const changePasswordSchema = z.object({
@@ -233,6 +241,36 @@ export function createAuthRouter(pool: DbPool): Router {
     });
   });
 
+  router.post('/register/send-code', registerLimiter, async (req, res) => {
+    const parsed = sendCodeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid email address' });
+      return;
+    }
+
+    const email = parsed.data.email.toLowerCase().trim();
+    const existing = await pool.query<{ id: string }>(
+      `SELECT id FROM users WHERE email = $1`,
+      [email]
+    );
+    if (existing.rows.length > 0) {
+      res.status(409).json({ error: 'Email already registered' });
+      return;
+    }
+
+    const code = String(crypto.randomInt(100000, 999999));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+    const secret = process.env.JWT_SECRET || 'corebank-dev-secret-change-in-production';
+    const verificationToken = jwt.sign(
+      { email, codeHash, stage: 'email-verify' },
+      secret,
+      { expiresIn: '10m' }
+    );
+
+    await sendVerificationEmail(email, code);
+    res.json({ verificationToken });
+  });
+
   router.post('/register', registerLimiter, async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -241,6 +279,36 @@ export function createAuthRouter(pool: DbPool): Router {
     }
 
     const email = parsed.data.email.toLowerCase().trim();
+
+    if (process.env.RESEND_API_KEY || parsed.data.verificationToken) {
+      if (!parsed.data.verificationCode || !parsed.data.verificationToken) {
+        res.status(400).json({ error: 'Email verification code is required' });
+        return;
+      }
+      try {
+        const secret = process.env.JWT_SECRET || 'corebank-dev-secret-change-in-production';
+        const payload = jwt.verify(parsed.data.verificationToken, secret) as {
+          email?: string;
+          codeHash?: string;
+          stage?: string;
+        };
+        const expectedHash = crypto
+          .createHash('sha256')
+          .update(parsed.data.verificationCode)
+          .digest('hex');
+        if (
+          payload.stage !== 'email-verify' ||
+          payload.email !== email ||
+          payload.codeHash !== expectedHash
+        ) {
+          res.status(400).json({ error: 'Invalid verification code' });
+          return;
+        }
+      } catch {
+        res.status(400).json({ error: 'Verification code expired or invalid' });
+        return;
+      }
+    }
     const existing = await pool.query<{ id: string }>(
       `SELECT id FROM users WHERE email = $1`,
       [email]
