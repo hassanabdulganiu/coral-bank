@@ -33,6 +33,7 @@ interface AdminDashboardProps {
 export function AdminDashboard({ role }: AdminDashboardProps) {
   const [tab, setTab] = useState<'accounts' | 'transactions' | 'support' | 'audit'>('accounts');
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [treasury, setTreasury] = useState<{ account_number: string; balance_cents: number } | null>(null);
   const [transactions, setTransactions] = useState<AdminTransaction[]>([]);
   const [supportMessages, setSupportMessages] = useState<SupportMessage[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
@@ -48,11 +49,12 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
     setError(null);
     const qParam = query ? `?q=${encodeURIComponent(query)}` : '';
     const [accRes, txnRes, supRes] = await Promise.all([
-      apiFetch<{ accounts: Account[] }>(`/admin/accounts${qParam}`),
+      apiFetch<{ accounts: Account[]; treasury?: { account_number: string; balance_cents: number } | null }>(`/admin/accounts${qParam}`),
       apiFetch<{ transactions: AdminTransaction[] }>(`/admin/transactions${qParam}`),
       apiFetch<{ messages: SupportMessage[] }>('/admin/support'),
     ]);
     setAccounts(accRes.accounts);
+    setTreasury(accRes.treasury ?? null);
     setTransactions(txnRes.transactions);
     setSupportMessages(supRes.messages);
 
@@ -237,7 +239,18 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
 
   return (
     <div style={{ display: 'grid', gap: '1.25rem' }}>
-      <div className="grid-2">
+      <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+        {treasury && (
+          <div className="card">
+            <div className="label">Admin Treasury Reserve</div>
+            <div style={{ fontSize: '1.65rem', fontWeight: 700, color: '#60a5fa' }}>
+              {formatMoney(treasury.balance_cents)}
+            </div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+              Treasury Acct #{treasury.account_number}
+            </div>
+          </div>
+        )}
         <div className="card">
           <div className="label">Total Customer Liabilities</div>
           <div style={{ fontSize: '1.65rem', fontWeight: 700 }}>

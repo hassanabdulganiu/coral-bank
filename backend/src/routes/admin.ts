@@ -94,12 +94,29 @@ export function createAdminRouter(pool: DbPool): Router {
         params
       );
 
+      const treasuryRes = await pool.query<{
+        account_number: string;
+        balance_cents: string | number;
+      }>(
+        `SELECT account_number, balance_cents
+         FROM accounts
+         WHERE account_type = 'SYSTEM_TREASURY'
+         LIMIT 1`
+      );
+      const treasuryRow = treasuryRes.rows[0];
+
       res.json({
         accounts: result.rows.map((r) => ({
           ...r,
           balance_cents: Number(r.balance_cents),
           daily_transfer_limit_cents: Number(r.daily_transfer_limit_cents),
         })),
+        treasury: treasuryRow
+          ? {
+              account_number: treasuryRow.account_number,
+              balance_cents: Number(treasuryRow.balance_cents),
+            }
+          : null,
       });
     }
   );
