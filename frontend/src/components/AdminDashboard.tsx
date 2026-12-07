@@ -242,7 +242,39 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
       <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         {treasury && (
           <div className="card">
-            <div className="label">Admin Treasury Reserve</div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="label">Admin Treasury Reserve</div>
+              {canModifyAccounts && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ padding: '0.2rem 0.55rem', fontSize: '0.75rem' }}
+                  onClick={async () => {
+                    const raw = window.prompt('Amount to add to Admin Treasury (USD):', '100000');
+                    if (raw === null) return;
+                    const cents = Math.round(Number(raw) * 100);
+                    if (!Number.isFinite(cents) || cents <= 0) {
+                      setError('Invalid amount');
+                      return;
+                    }
+                    setError(null);
+                    setSuccess(null);
+                    try {
+                      await apiFetch('/admin/treasury/fund', {
+                        method: 'POST',
+                        body: JSON.stringify({ amountCents: cents, description: 'Admin treasury funding' }),
+                      });
+                      setSuccess(`Added ${formatMoney(cents)} to Admin Treasury Reserve`);
+                      await loadData();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to fund treasury');
+                    }
+                  }}
+                >
+                  + Fund
+                </button>
+              )}
+            </div>
             <div style={{ fontSize: '1.65rem', fontWeight: 700, color: '#60a5fa' }}>
               {formatMoney(treasury.balance_cents)}
             </div>

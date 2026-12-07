@@ -291,6 +291,31 @@ export function createAdminRouter(pool: DbPool): Router {
     }
   );
 
+  // Fund the system treasury reserve (ADMIN only)
+  router.post(
+    '/treasury/fund',
+    requireRole('ADMIN'),
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = treasuryOpSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid amount' });
+        return;
+      }
+
+      const updated = await pool.query<{ balance_cents: string | number }>(
+        `UPDATE accounts
+         SET balance_cents = balance_cents + $1, updated_at = NOW()
+         WHERE account_type = 'SYSTEM_TREASURY'
+         RETURNING balance_cents`,
+        [parsed.data.amountCents]
+      );
+
+      res.json({
+        balance_cents: Number(updated.rows[0]?.balance_cents ?? 0),
+      });
+    }
+  );
+
   // Deposit funds into customer account (ADMIN only — staff are observe-only)
   router.post(
     '/accounts/:id/deposit',
