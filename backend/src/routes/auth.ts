@@ -36,7 +36,12 @@ const sendCodeSchema = z.object({
 
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[a-z]/, 'Password must include a lowercase letter')
+    .regex(/[A-Z]/, 'Password must include an uppercase letter')
+    .regex(/[^A-Za-z0-9]/, 'Password must include a special character'),
   fullName: z.string().min(2).max(100),
   verificationCode: z.string().length(6).optional(),
   verificationToken: z.string().min(1).optional(),
@@ -267,8 +272,14 @@ export function createAuthRouter(pool: DbPool): Router {
       { expiresIn: '10m' }
     );
 
-    await sendVerificationEmail(email, code);
-    res.json({ verificationToken });
+    try {
+      await sendVerificationEmail(email, code);
+      res.json({ verificationToken });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to send verification email';
+      console.error('Email send error:', msg);
+      res.status(502).json({ error: msg });
+    }
   });
 
   router.post('/register', registerLimiter, async (req, res) => {

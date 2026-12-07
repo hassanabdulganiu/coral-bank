@@ -755,7 +755,7 @@ export function CustomerLanding({
                 cursor: 'pointer',
               }}
             >
-              <ShieldCheck size={17} /> Open Account
+              <ShieldCheck size={17} /> Sign Up
             </button>
           </div>
         </div>
@@ -873,7 +873,7 @@ export function CustomerLanding({
                 style={{ flex: 1, justifyContent: 'center' }}
                 onClick={() => openModal('register')}
               >
-                <UserPlus size={15} /> Open Account
+                <UserPlus size={15} /> Sign Up
               </button>
             </div>
 
@@ -937,6 +937,11 @@ export function CustomerLanding({
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
                     />
+                    {authModal === 'register' && (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
+                        Must be 8+ characters with uppercase, lowercase, and a special character.
+                      </div>
+                    )}
                   </div>
                 </>
               )}
