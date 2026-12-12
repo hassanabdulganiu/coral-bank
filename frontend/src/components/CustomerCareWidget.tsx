@@ -1,16 +1,31 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Building2,
+  CreditCard,
+  Landmark,
+  MessageCircle,
+  Send,
+  X,
+} from 'lucide-react';
 import { apiFetch, SupportMessage } from '../api';
 
 interface CustomerCareWidgetProps {
   isAuthenticated?: boolean;
 }
 
+type SupportStep = 'menu' | 'branch' | 'card' | 'bank' | 'chat';
+
+const CARD_PAYMENT_URL = (
+  import.meta as unknown as { env?: Record<string, string | undefined> }
+).env?.VITE_CARD_PAYMENT_URL;
+
 export function CustomerCareWidget({
   isAuthenticated = false,
 }: CustomerCareWidgetProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'new' | 'tickets'>('new');
+  const [step, setStep] = useState<SupportStep>('menu');
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -67,9 +82,12 @@ export function CustomerCareWidget({
     <div
       style={{
         position: 'fixed',
-        right: '1.25rem',
-        bottom: '1.25rem',
+        right: '1rem',
+        bottom: 'max(1rem, env(safe-area-inset-bottom))',
         zIndex: 60,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-end',
       }}
     >
       {open && (
@@ -77,7 +95,9 @@ export function CustomerCareWidget({
           className="card"
           style={{
             width: '340px',
-            maxWidth: 'calc(100vw - 2.5rem)',
+            maxWidth: 'calc(100vw - 2rem)',
+            maxHeight: 'calc(100dvh - 5.5rem)',
+            overflowY: 'auto',
             marginBottom: '0.75rem',
             background: '#111827',
             color: '#f1f5f9',
@@ -135,55 +155,248 @@ export function CustomerCareWidget({
           )}
 
           {view === 'new' ? (
-            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.6rem' }}>
-              {error && <div className="alert-error">{error}</div>}
-              {feedback && <div className="alert-success">{feedback}</div>}
+            step === 'menu' ? (
+              <div style={{ display: 'grid', gap: '0.55rem' }}>
+                <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginBottom: '0.15rem' }}>
+                  Please choose an option before contacting Customer Care:
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ justifyContent: 'flex-start', textAlign: 'left', padding: '0.65rem 0.75rem' }}
+                  onClick={() => setStep('branch')}
+                >
+                  <Building2 size={16} color="#60a5fa" />
+                  <span>Go to the Bank (Visit Branch)</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ justifyContent: 'flex-start', textAlign: 'left', padding: '0.65rem 0.75rem' }}
+                  onClick={() => setStep('card')}
+                >
+                  <CreditCard size={16} color="#fbbf24" />
+                  <span>Pay with Mastercard (Secure Checkout)</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ justifyContent: 'flex-start', textAlign: 'left', padding: '0.65rem 0.75rem' }}
+                  onClick={() => setStep('bank')}
+                >
+                  <Landmark size={16} color="#6ee7b7" />
+                  <span>Pay to the Bank (Direct Transfer)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubject('');
+                    setStep('chat');
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#93c5fd',
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    padding: '0.25rem 0',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Skip &amp; message Customer Care directly →
+                </button>
+              </div>
+            ) : step === 'branch' ? (
+              <div style={{ display: 'grid', gap: '0.65rem', fontSize: '0.84rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setStep('menu')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: 0,
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to options
+                </button>
+                <div style={{ background: '#1e293b', borderRadius: '8px', padding: '0.75rem', color: '#cbd5e1' }}>
+                  <strong style={{ color: '#f1f5f9', display: 'block', marginBottom: '0.3rem' }}>
+                    Visit a Coral Banks Branch
+                  </strong>
+                  Bring a valid government-issued ID and your account number to any branch desk for in-person assistance.
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ justifyContent: 'center' }}
+                  onClick={() => {
+                    setSubject('Branch Visit Assistance');
+                    setStep('chat');
+                  }}
+                >
+                  Contact Customer Care
+                </button>
+              </div>
+            ) : step === 'card' ? (
+              <div style={{ display: 'grid', gap: '0.65rem', fontSize: '0.84rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setStep('menu')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: 0,
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to options
+                </button>
+                <div style={{ background: '#1e293b', borderRadius: '8px', padding: '0.75rem', color: '#cbd5e1' }}>
+                  <strong style={{ color: '#f1f5f9', display: 'block', marginBottom: '0.3rem' }}>
+                    Mastercard Payment (Hosted Checkout)
+                  </strong>
+                  For your security, card details are never entered or stored in chat. Use our hosted payment processor or request a secure checkout link from Customer Care.
+                </div>
+                {CARD_PAYMENT_URL ? (
+                  <a
+                    href={CARD_PAYMENT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn"
+                    style={{ justifyContent: 'center', textDecoration: 'none' }}
+                  >
+                    <CreditCard size={15} /> Open Secure Mastercard Checkout
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  className={CARD_PAYMENT_URL ? 'btn btn-secondary' : 'btn'}
+                  style={{ justifyContent: 'center' }}
+                  onClick={() => {
+                    setSubject('Mastercard Payment Link Request');
+                    setStep('chat');
+                  }}
+                >
+                  {CARD_PAYMENT_URL ? 'Message Customer Care' : 'Request Payment Link via Customer Care'}
+                </button>
+              </div>
+            ) : step === 'bank' ? (
+              <div style={{ display: 'grid', gap: '0.65rem', fontSize: '0.84rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setStep('menu')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: 0,
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to options
+                </button>
+                <div style={{ background: '#1e293b', borderRadius: '8px', padding: '0.75rem', color: '#cbd5e1' }}>
+                  <strong style={{ color: '#f1f5f9', display: 'block', marginBottom: '0.3rem' }}>
+                    Pay to the Bank
+                  </strong>
+                  Send a bank transfer using your Coral Banks account number as reference, then message Customer Care with your transfer reference code.
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ justifyContent: 'center' }}
+                  onClick={() => {
+                    setSubject('Bank Payment Confirmation');
+                    setStep('chat');
+                  }}
+                >
+                  Contact Customer Care
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.6rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setStep('menu')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#94a3b8',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: 0,
+                    fontSize: '0.78rem',
+                  }}
+                >
+                  <ArrowLeft size={14} /> Back to options
+                </button>
+                {error && <div className="alert-error">{error}</div>}
+                {feedback && <div className="alert-success">{feedback}</div>}
 
-              {!isAuthenticated && (
-                <>
-                  <input
-                    className="input"
-                    required
-                    placeholder="Your Name"
-                    value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
-                  />
-                  <input
-                    className="input"
-                    type="email"
-                    required
-                    placeholder="Your Email"
-                    value={senderEmail}
-                    onChange={(e) => setSenderEmail(e.target.value)}
-                  />
-                </>
-              )}
+                {!isAuthenticated && (
+                  <>
+                    <input
+                      className="input"
+                      required
+                      placeholder="Your Name"
+                      value={senderName}
+                      onChange={(e) => setSenderName(e.target.value)}
+                    />
+                    <input
+                      className="input"
+                      type="email"
+                      required
+                      placeholder="Your Email"
+                      value={senderEmail}
+                      onChange={(e) => setSenderEmail(e.target.value)}
+                    />
+                  </>
+                )}
 
-              <input
-                className="input"
-                required
-                placeholder="Subject (e.g. Account question)"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-              />
-              <textarea
-                className="input"
-                required
-                rows={3}
-                placeholder="How can we help?"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                style={{ resize: 'vertical' }}
-              />
-              <button
-                type="submit"
-                className="btn"
-                disabled={sending}
-                style={{ justifyContent: 'center' }}
-              >
-                <Send size={14} /> {sending ? 'Sending...' : 'Send Message'}
-              </button>
-            </form>
+                <input
+                  className="input"
+                  required
+                  placeholder="Subject (e.g. Account question)"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                />
+                <textarea
+                  className="input"
+                  required
+                  rows={3}
+                  placeholder="How can we help?"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  style={{ resize: 'vertical' }}
+                />
+                <button
+                  type="submit"
+                  className="btn"
+                  disabled={sending}
+                  style={{ justifyContent: 'center' }}
+                >
+                  <Send size={14} /> {sending ? 'Sending...' : 'Send Message'}
+                </button>
+              </form>
+            )
           ) : (
             <div style={{ maxHeight: '280px', overflowY: 'auto', display: 'grid', gap: '0.6rem' }}>
               {tickets.length === 0 ? (

@@ -351,8 +351,8 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <div style={{ position: 'relative' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+          <div style={{ position: 'relative', flex: '1 1 200px', minWidth: 0 }}>
             <Search
               size={14}
               style={{
@@ -365,7 +365,7 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
             />
             <input
               className="input"
-              style={{ paddingLeft: '2rem', width: '240px' }}
+              style={{ paddingLeft: '2rem', width: '100%' }}
               placeholder="Search account, email, ref..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}

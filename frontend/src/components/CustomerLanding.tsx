@@ -204,17 +204,7 @@ export function CustomerLanding({
           zIndex: 20,
         }}
       >
-        <div
-          style={{
-            maxWidth: '1200px',
-            margin: '0 auto',
-            padding: '0.9rem 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1.5rem',
-          }}
-        >
+        <div className="landing-header-inner">
           <a
             href="#home"
             onClick={(e) => {
@@ -235,18 +225,7 @@ export function CustomerLanding({
             <span>Coral Banks</span>
           </a>
 
-          <nav
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '1.75rem',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              letterSpacing: '0.03em',
-              color: '#1b1b3a',
-              position: 'relative',
-            }}
-          >
+          <nav className="landing-nav">
             <a
               href="#home"
               onClick={(e) => {
@@ -279,20 +258,7 @@ export function CustomerLanding({
               </button>
 
               {loansMenuOpen && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '2.1rem',
-                    left: 0,
-                    width: '270px',
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    boxShadow: '0 14px 30px rgba(15, 23, 42, 0.14)',
-                    padding: '0.4rem 0',
-                    zIndex: 40,
-                  }}
-                >
+                <div className="loans-dropdown">
                   {LOAN_PRODUCTS.map((loan) => (
                     <button
                       key={loan.id}
@@ -351,17 +317,7 @@ export function CustomerLanding({
       </header>
 
       {/* Hero Section */}
-      <section
-        id="home"
-        style={{
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          overflow: 'hidden',
-          background: '#eef1f5',
-          minHeight: '560px',
-        }}
-      >
+      <section id="home" className="landing-hero">
         <img
           src="/hero-woman-books.jpg"
           alt="Smiling customer holding books"
@@ -375,26 +331,9 @@ export function CustomerLanding({
             pointerEvents: 'none',
           }}
         />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(90deg, rgba(238,241,245,0.96) 0%, rgba(238,241,245,0.82) 45%, rgba(238,241,245,0.05) 75%)',
-            pointerEvents: 'none',
-          }}
-        />
+        <div className="landing-hero-overlay" />
 
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            maxWidth: '1200px',
-            width: '100%',
-            margin: '0 auto',
-            padding: '4rem 1.5rem',
-          }}
-        >
+        <div className="landing-hero-inner">
           <div style={{ maxWidth: '580px' }}>
             <h1
               style={{
@@ -426,7 +365,7 @@ export function CustomerLanding({
               community involvement.
             </p>
 
-            <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
+            <div className="landing-hero-actions" style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => openModal('register')}
@@ -443,7 +382,7 @@ export function CustomerLanding({
                   boxShadow: '0 8px 20px rgba(28, 27, 58, 0.18)',
                 }}
               >
-                OPEN ACCOUNT NOW
+                SIGN UP NOW
               </button>
               <button
                 type="button"
@@ -470,9 +409,9 @@ export function CustomerLanding({
       {/* Loans Section */}
       <section
         id="loans"
+        className="landing-section"
         style={{
           background: '#ffffff',
-          padding: '4rem 1.5rem',
           borderTop: '1px solid #e2e8f0',
         }}
       >
@@ -500,13 +439,7 @@ export function CustomerLanding({
             </h2>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: '1.25rem',
-            }}
-          >
+          <div className="landing-grid">
             {LOAN_PRODUCTS.map((loan) => {
               const isSelected = loan.id === selectedLoanId;
               return (
@@ -588,9 +521,9 @@ export function CustomerLanding({
       {/* Why Should You Trust Coral Banks Section */}
       <section
         id="trust"
+        className="landing-section"
         style={{
           background: '#eef1f5',
-          padding: '4rem 1.5rem',
           borderTop: '1px solid #e2e8f0',
         }}
       >
@@ -623,13 +556,7 @@ export function CustomerLanding({
             </p>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-              gap: '1.25rem',
-            }}
-          >
+          <div className="landing-grid">
             {TRUST_PILLARS.map((item) => (
               <div
                 key={item.title}
@@ -680,9 +607,9 @@ export function CustomerLanding({
       {/* Contact Section */}
       <section
         id="contact"
+        className="landing-section"
         style={{
           background: '#ffffff',
-          padding: '3.5rem 1.5rem',
           borderTop: '1px solid #e2e8f0',
         }}
       >
@@ -835,6 +762,8 @@ export function CustomerLanding({
             style={{
               width: '100%',
               maxWidth: '420px',
+              maxHeight: '90dvh',
+              overflowY: 'auto',
               background: '#111827',
               color: '#f1f5f9',
               position: 'relative',

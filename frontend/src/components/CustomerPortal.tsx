@@ -195,11 +195,13 @@ export function CustomerPortal() {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.65rem',
             marginBottom: '0.85rem',
           }}
         >
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Account Ledger History</h2>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn btn-secondary"

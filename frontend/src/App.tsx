@@ -103,17 +103,8 @@ export function App() {
           background: 'var(--surface)',
         }}
       >
-        <div
-          className="container"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            paddingTop: '0.9rem',
-            paddingBottom: '0.9rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div className="container app-header-inner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             {isOperations ? (
               <ShieldCheck size={22} color={user.role === 'ADMIN' ? '#fbbf24' : '#60a5fa'} />
             ) : (
@@ -129,7 +120,7 @@ export function App() {
             <span className="badge badge-role">{user.role}</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+          <div className="app-header-actions">
             <label
               title="Click to update profile picture"
               style={{
@@ -201,7 +192,7 @@ export function App() {
                 }}
               />
             </label>
-            <span style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
+            <span className="app-user-label" style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
               {user.fullName} ({user.email})
             </span>
             <button
