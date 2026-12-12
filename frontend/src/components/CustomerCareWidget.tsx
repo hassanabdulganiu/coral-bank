@@ -8,10 +8,12 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import { apiFetch, SupportMessage } from '../api';
+import { apiFetch, AuthUser, SupportMessage } from '../api';
+import { initSmartsupp, isSmartsuppConfigured, openSmartsuppChat } from '../smartsupp';
 
 interface CustomerCareWidgetProps {
   isAuthenticated?: boolean;
+  user?: AuthUser | null;
 }
 
 type SupportStep = 'menu' | 'branch' | 'card' | 'bank' | 'chat';
@@ -22,6 +24,7 @@ const CARD_PAYMENT_URL = (
 
 export function CustomerCareWidget({
   isAuthenticated = false,
+  user = null,
 }: CustomerCareWidgetProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'new' | 'tickets'>('new');
@@ -46,10 +49,23 @@ export function CustomerCareWidget({
   }
 
   useEffect(() => {
+    initSmartsupp(user);
+  }, [user]);
+
+  useEffect(() => {
     if (open && isAuthenticated && view === 'tickets') {
       loadMyTickets();
     }
   }, [open, isAuthenticated, view]);
+
+  function startCustomerCare(defaultSubject: string) {
+    if (isSmartsuppConfigured() && openSmartsuppChat(defaultSubject || undefined)) {
+      setOpen(false);
+      return;
+    }
+    setSubject(defaultSubject);
+    setStep('chat');
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -189,10 +205,7 @@ export function CustomerCareWidget({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSubject('');
-                    setStep('chat');
-                  }}
+                  onClick={() => startCustomerCare('')}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -204,7 +217,9 @@ export function CustomerCareWidget({
                     textDecoration: 'underline',
                   }}
                 >
-                  Skip &amp; message Customer Care directly →
+                  {isSmartsuppConfigured()
+                    ? 'Open Smartsupp Live Chat directly →'
+                    : 'Skip & message Customer Care directly →'}
                 </button>
               </div>
             ) : step === 'branch' ? (
@@ -236,10 +251,7 @@ export function CustomerCareWidget({
                   type="button"
                   className="btn"
                   style={{ justifyContent: 'center' }}
-                  onClick={() => {
-                    setSubject('Branch Visit Assistance');
-                    setStep('chat');
-                  }}
+                  onClick={() => startCustomerCare('Branch Visit Assistance')}
                 >
                   Contact Customer Care
                 </button>
@@ -284,10 +296,7 @@ export function CustomerCareWidget({
                   type="button"
                   className={CARD_PAYMENT_URL ? 'btn btn-secondary' : 'btn'}
                   style={{ justifyContent: 'center' }}
-                  onClick={() => {
-                    setSubject('Mastercard Payment Link Request');
-                    setStep('chat');
-                  }}
+                  onClick={() => startCustomerCare('Mastercard Payment Link Request')}
                 >
                   {CARD_PAYMENT_URL ? 'Message Customer Care' : 'Request Payment Link via Customer Care'}
                 </button>
@@ -321,10 +330,7 @@ export function CustomerCareWidget({
                   type="button"
                   className="btn"
                   style={{ justifyContent: 'center' }}
-                  onClick={() => {
-                    setSubject('Bank Payment Confirmation');
-                    setStep('chat');
-                  }}
+                  onClick={() => startCustomerCare('Bank Payment Confirmation')}
                 >
                   Contact Customer Care
                 </button>

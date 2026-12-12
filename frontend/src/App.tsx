@@ -117,7 +117,7 @@ export function App() {
                 ? 'CoreBank Staff (Observe Only)'
                 : 'CoreBank'}
             </strong>
-            <span className="badge badge-role">{user.role}</span>
+            {isOperations && <span className="badge badge-role">{user.role}</span>}
           </div>
 
           <div className="app-header-actions">
@@ -160,12 +160,13 @@ export function App() {
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
+                  e.target.value = '';
                   if (!file) return;
                   const reader = new FileReader();
                   reader.onload = () => {
                     const img = new Image();
                     img.onload = async () => {
-                      const maxDim = 512;
+                      const maxDim = 320;
                       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
                       const canvas = document.createElement('canvas');
                       canvas.width = Math.round(img.width * scale);
@@ -173,7 +174,7 @@ export function App() {
                       const ctx = canvas.getContext('2d');
                       if (!ctx) return;
                       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
                       try {
                         const res = await apiFetch<{ avatarUrl: string | null }>('/auth/avatar', {
                           method: 'POST',
@@ -214,7 +215,7 @@ export function App() {
       </header>
 
       <main className="container">
-        {isOperations ? <AdminDashboard role={user.role} /> : <CustomerPortal />}
+        {isOperations ? <AdminDashboard role={user.role} /> : <CustomerPortal user={user} />}
       </main>
 
       {securityOpen && (

@@ -41,6 +41,8 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .btn {
@@ -152,6 +154,8 @@ body {
 
 .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
 }
 
 table {
@@ -278,6 +282,19 @@ th {
   gap: 1.25rem;
 }
 
+.portal-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.transfer-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.85rem;
+  align-items: end;
+}
+
 .loans-dropdown {
   position: absolute;
   top: 2.1rem;
@@ -385,7 +402,8 @@ th {
     padding: 2.5rem 1rem;
   }
 
-  .landing-grid {
+  .landing-grid,
+  .transfer-form-grid {
     grid-template-columns: 1fr;
   }
 

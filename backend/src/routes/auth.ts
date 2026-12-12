@@ -85,8 +85,9 @@ export function createAuthRouter(pool: DbPool): Router {
       role: Role;
       totp_secret: string | null;
       totp_enabled: boolean;
+      avatar_url: string | null;
     }>(
-      `SELECT id, email, password_hash, full_name, role, totp_secret, totp_enabled
+      `SELECT id, email, password_hash, full_name, role, totp_secret, totp_enabled, avatar_url
        FROM users WHERE email = $1`,
       [email]
     );
@@ -175,7 +176,11 @@ export function createAuthRouter(pool: DbPool): Router {
 
     res.json({
       token: signToken(authUser),
-      user: { ...authUser, totpEnabled: Boolean(user.totp_enabled) },
+      user: {
+        ...authUser,
+        totpEnabled: Boolean(user.totp_enabled),
+        avatarUrl: user.avatar_url ?? null,
+      },
     });
   });
 
@@ -199,8 +204,9 @@ export function createAuthRouter(pool: DbPool): Router {
       role: Role;
       totp_secret: string | null;
       totp_enabled: boolean;
+      avatar_url: string | null;
     }>(
-      `SELECT id, email, full_name, role, totp_secret, totp_enabled FROM users WHERE id = $1`,
+      `SELECT id, email, full_name, role, totp_secret, totp_enabled, avatar_url FROM users WHERE id = $1`,
       [userId]
     );
     const user = result.rows[0];
@@ -242,7 +248,11 @@ export function createAuthRouter(pool: DbPool): Router {
 
     res.json({
       token: signToken(authUser),
-      user: { ...authUser, totpEnabled: true },
+      user: {
+        ...authUser,
+        totpEnabled: true,
+        avatarUrl: user.avatar_url ?? null,
+      },
     });
   });
 
@@ -542,11 +552,11 @@ export function createAuthRouter(pool: DbPool): Router {
       res.status(400).json({ error: 'Profile picture is too large (max 350KB)' });
       return;
     }
-    await pool.query(`UPDATE users SET avatar_url = $1 WHERE id = $2`, [
-      avatarUrl || null,
-      req.user!.id,
-    ]);
-    res.json({ avatarUrl: avatarUrl || null });
+    const updated = await pool.query<{ avatar_url: string | null }>(
+      `UPDATE users SET avatar_url = $1 WHERE id = $2 RETURNING avatar_url`,
+      [avatarUrl || null, req.user!.id]
+    );
+    res.json({ avatarUrl: updated.rows[0]?.avatar_url ?? null });
   });
 
   return router;

@@ -238,7 +238,7 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
   const frozenCount = accounts.filter((a) => a.status === 'FROZEN').length;
 
   return (
-    <div style={{ display: 'grid', gap: '1.25rem' }}>
+    <div className="portal-stack">
       <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         {treasury && (
           <div className="card">

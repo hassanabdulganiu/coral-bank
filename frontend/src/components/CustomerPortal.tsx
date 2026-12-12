@@ -1,9 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRightLeft, Download, RefreshCw, Wallet } from 'lucide-react';
-import { Account, apiFetch, CustomerTransaction, downloadCsv, formatMoney } from '../api';
+import { Account, apiFetch, AuthUser, CustomerTransaction, downloadCsv, formatMoney } from '../api';
 import { CustomerCareWidget } from './CustomerCareWidget';
 
-export function CustomerPortal() {
+interface CustomerPortalProps {
+  user?: AuthUser;
+}
+
+export function CustomerPortal({ user }: CustomerPortalProps) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [transactions, setTransactions] = useState<CustomerTransaction[]>([]);
@@ -79,10 +83,12 @@ export function CustomerPortal() {
   }
 
   return (
-    <div style={{ display: 'grid', gap: '1.25rem' }}>
+    <div className="portal-stack">
       <div className="grid-2">
-        {accounts.map((acc) => {
+        {accounts.map((acc, idx) => {
           const isSelected = acc.id === selectedAccountId;
+          const accountLabel =
+            accounts.length > 1 ? `Account ${idx + 1}` : 'Account Balance';
           return (
             <div
               key={acc.id}
@@ -98,12 +104,13 @@ export function CustomerPortal() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
                   marginBottom: '0.5rem',
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
-                  <Wallet size={16} color="#60a5fa" /> {acc.account_type} •{' '}
-                  {acc.account_number}
+                  <Wallet size={16} color="#60a5fa" /> {accountLabel}
                 </span>
                 <span
                   className={`badge badge-${acc.status.toLowerCase()}`}
@@ -132,12 +139,7 @@ export function CustomerPortal() {
 
         <form
           onSubmit={handleTransfer}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '0.85rem',
-            alignItems: 'end',
-          }}
+          className="transfer-form-grid"
         >
           <div>
             <label className="label">From Account</label>
@@ -146,9 +148,9 @@ export function CustomerPortal() {
               value={selectedAccountId}
               onChange={(e) => setSelectedAccountId(e.target.value)}
             >
-              {accounts.map((acc) => (
+              {accounts.map((acc, idx) => (
                 <option key={acc.id} value={acc.id}>
-                  {acc.account_type} ({acc.account_number}) — {formatMoney(acc.balance_cents)}
+                  {accounts.length > 1 ? `Account ${idx + 1}` : 'Account Balance'} — {formatMoney(acc.balance_cents)}
                 </option>
               ))}
             </select>
@@ -281,7 +283,7 @@ export function CustomerPortal() {
           </table>
         </div>
       </div>
-      <CustomerCareWidget isAuthenticated />
+      <CustomerCareWidget isAuthenticated user={user} />
     </div>
   );
 }
