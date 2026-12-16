@@ -1,12 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowRightLeft, Download, RefreshCw, Wallet } from 'lucide-react';
-import { Account, apiFetch, CustomerTransaction, downloadCsv, formatMoney } from '../api';
+import { Account, apiFetch, CustomerTransaction, downloadCsv, formatMoney, SUPPORTED_BANKS } from '../api';
 import { CustomerCareWidget } from './CustomerCareWidget';
 
 export function CustomerPortal() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string>('');
   const [transactions, setTransactions] = useState<CustomerTransaction[]>([]);
+  const [toBank, setToBank] = useState<string>('CoreBank');
   const [toAccountNumber, setToAccountNumber] = useState('');
   const [amountDollars, setAmountDollars] = useState('');
   const [description, setDescription] = useState('');
@@ -59,6 +60,7 @@ export function CustomerPortal() {
           method: 'POST',
           body: JSON.stringify({
             fromAccountId: selectedAccountId,
+            toBank,
             toAccountNumber,
             amountCents: parsed,
             description,
@@ -154,13 +156,41 @@ export function CustomerPortal() {
             </select>
           </div>
           <div>
-            <label className="label">To Account Number</label>
+            <label className="label">Destination Bank / Platform</label>
+            <select
+              className="select"
+              value={toBank}
+              onChange={(e) => setToBank(e.target.value)}
+            >
+              {SUPPORTED_BANKS.map((bank) => (
+                <option key={bank} value={bank}>
+                  {bank === 'CoreBank' ? 'CoreBank (Internal)' : bank}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label">
+              {toBank === 'PayPal'
+                ? 'PayPal Email / Handle'
+                : toBank === 'Cash App'
+                ? 'Cash App $Cashtag'
+                : 'To Account Number'}
+            </label>
             <input
               className="input"
               required
               value={toAccountNumber}
               onChange={(e) => setToAccountNumber(e.target.value)}
-              placeholder="e.g. 1000000001"
+              placeholder={
+                toBank === 'CoreBank'
+                  ? 'e.g. 1000000001'
+                  : toBank === 'PayPal'
+                  ? 'e.g. recipient@email.com'
+                  : toBank === 'Cash App'
+                  ? 'e.g. $username'
+                  : 'Enter bank account number'
+              }
             />
           </div>
           <div>

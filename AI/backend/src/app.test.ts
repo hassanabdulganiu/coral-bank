@@ -8,6 +8,7 @@ import { createApp } from './app.js';
 import { runMigrations } from './db/migrate.js';
 import { createPool, DbPool, resetPoolForTests } from './db/pool.js';
 import { seedDatabase } from './db/seed.js';
+import { seedMarketplace } from './db/seedMarketplace.js';
 import { generateTotpCode } from './services/totp.js';
 
 describe('CoreBank API Integration', () => {
@@ -23,6 +24,7 @@ describe('CoreBank API Integration', () => {
     pool = createPool();
     await runMigrations(pool);
     await seedDatabase(pool);
+    await seedMarketplace(pool);
     app = createApp(pool);
   });
 
@@ -393,6 +395,91 @@ describe('CoreBank API Integration', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ newPassword: 'ResetByAdmin123!' });
     assert.equal(resetRes.status, 200);
+  });
+
+  it('serves all 11 marketplace tools with USD prices including $50 markup', async () => {
+    const res = await request(app).get('/api/market/products');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.products.length, 11);
+    for (const p of res.body.products) {
+      assert.equal(p.currency, 'USD');
+      assert.ok(Number(p.price_cents) > 5000, `Expected price > $50 for ${p.name}`);
+      assert.ok(p.name.length > 5);
+    }
+  });
+
+  it('supports customer transfers to external banks like PayPal and BDO UniBank', async () => {
+    const adminToken = await loginAs('admin@corebank.local', 'Admin123!', 'admin');
+    const alice = await registerCustomer('alice@example.com', 'Customer123!', 'Alice Johnson');
+
+    await request(app)
+      .post(`/api/admin/accounts/${alice.accountId}/deposit`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ amountCents: 100000, description: 'Initial funding' });
+
+    const transferRes = await request(app)
+      .post('/api/transfers')
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({
+        fromAccountId: alice.accountId,
+        toBank: 'BDO UniBank',
+        toAccountNumber: '004560123456',
+        amountCents: 25000,
+        description: 'Supplier payout',
+      });
+    assert.equal(transferRes.status, 201);
+    assert.equal(transferRes.body.fromBalanceAfterCents, 75000);
+
+    const txnsRes = await request(app)
+      .get(`/api/accounts/${alice.accountId}/transactions`)
+      .set('Authorization', `Bearer ${alice.token}`);
+    assert.equal(txnsRes.status, 200);
+    const extTxn = txnsRes.body.transactions.find(
+      (t: { destination_bank?: string }) => t.destination_bank === 'BDO UniBank'
+    );
+    assert.ok(extTxn);
+    assert.equal(extTxn.destination_account, '004560123456');
+  });
+
+  it('allows admin to add $31,500 demo funds and send non-withdrawable transfer to a bank', async () => {
+    const adminToken = await loginAs('admin@corebank.local', 'Admin123!', 'admin');
+
+    // Add $31,500.00 (3,150,000 cents) demo funds
+    const addRes = await request(app)
+      .post('/api/admin/demo-wallet/add')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ amountCents: 3150000, description: 'Demo balance' });
+    assert.equal(addRes.status, 201);
+    assert.equal(addRes.body.balanceAfterCents, 3150000);
+
+    // Send $5,000.00 to PayPal (non-withdrawable demo action)
+    const sendRes = await request(app)
+      .post('/api/admin/demo-wallet/send')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        toBank: 'PayPal',
+        toAccountNumber: 'recipient@example.com',
+        amountCents: 500000,
+        description: 'Demo payout test',
+      });
+    assert.equal(sendRes.status, 201);
+    assert.equal(sendRes.body.withdrawable, false);
+    assert.equal(sendRes.body.toBank, 'PayPal');
+    assert.equal(sendRes.body.balanceAfterCents, 2650000);
+
+    // Confirm admin wallet balance updated and excluded from customer accounts
+    const walletRes = await request(app)
+      .get('/api/admin/demo-wallet')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(walletRes.status, 200);
+    assert.equal(walletRes.body.balanceCents, 2650000);
+    assert.equal(walletRes.body.withdrawable, false);
+
+    const accsRes = await request(app)
+      .get('/api/admin/accounts')
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(accsRes.status, 200);
+    assert.equal(accsRes.body.accounts.length, 0);
   });
 });
 

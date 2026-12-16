@@ -17,7 +17,8 @@ const transferLimiter = createRateLimiter({
 
 const transferSchema = z.object({
   fromAccountId: z.string().uuid(),
-  toAccountNumber: z.string().min(4).max(32),
+  toBank: z.string().trim().min(2).max(80).optional().default('CoreBank'),
+  toAccountNumber: z.string().trim().min(2).max(120),
   amountCents: z.number().int().positive(),
   description: z.string().max(200).optional().default('Account transfer'),
   idempotencyKey: z.string().max(100).optional(),
@@ -70,6 +71,9 @@ export function createCustomerRouter(pool: DbPool): Router {
          t.type,
          t.status,
          t.description,
+         t.destination_bank,
+         t.destination_account,
+         t.is_demo,
          t.created_at
        FROM ledger_entries le
        JOIN transactions t ON t.id = le.transaction_id
@@ -98,6 +102,7 @@ export function createCustomerRouter(pool: DbPool): Router {
     try {
       const result = await executeTransfer(pool, {
         fromAccountId: parsed.data.fromAccountId,
+        toBank: parsed.data.toBank,
         toAccountNumber: parsed.data.toAccountNumber,
         amountCents: parsed.data.amountCents,
         description: parsed.data.description,

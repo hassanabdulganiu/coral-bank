@@ -32,6 +32,9 @@ export interface CustomerTransaction {
   type: string;
   status: string;
   description: string;
+  destination_bank?: string | null;
+  destination_account?: string | null;
+  is_demo?: boolean;
   created_at: string;
 }
 
@@ -43,11 +46,33 @@ export interface AdminTransaction {
   amount_cents: number;
   currency: string;
   description: string;
+  destination_bank?: string | null;
+  destination_account?: string | null;
+  is_demo?: boolean;
   created_at: string;
   debit_account_number: string | null;
   credit_account_number: string | null;
   initiated_by_email: string | null;
 }
+
+export const EXTERNAL_BANKS = [
+  'PayPal',
+  'BDO UniBank',
+  'Cash App',
+  'Bank of America',
+  'Chase Bank',
+  'Wells Fargo',
+  'Citibank',
+  'HSBC',
+  'BPI (Bank of the Philippine Islands)',
+  'Metrobank',
+  'Wise',
+] as const;
+
+export const SUPPORTED_BANKS = [
+  'CoreBank',
+  ...EXTERNAL_BANKS,
+] as const;
 
 export interface AuditLog {
   id: string;
