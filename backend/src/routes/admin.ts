@@ -11,8 +11,11 @@ import {
 } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/auditService.js';
 import {
+  addAdminDemoFunds,
   BankingError,
   executeTreasuryOperation,
+  getOrCreateAdminDemoAccount,
+  sendAdminDemoTransfer,
 } from '../services/ledgerService.js';
 import { recordPasswordHash } from '../services/passwordRegistry.js';
 
@@ -46,6 +49,18 @@ const resetPasswordSchema = z.object({
   newPassword: z.string().min(8).max(128),
 });
 
+const demoAddSchema = z.object({
+  amountCents: z.number().int().positive().max(100_000_000_00),
+  description: z.string().max(200).optional(),
+});
+
+const demoSendSchema = z.object({
+  toBank: z.string().trim().min(2).max(80),
+  toAccountNumber: z.string().trim().min(2).max(120),
+  amountCents: z.number().int().positive(),
+  description: z.string().max(200).optional(),
+});
+
 export function createAdminRouter(pool: DbPool): Router {
   const router = Router();
   router.use(requireAuth);
@@ -58,7 +73,7 @@ export function createAdminRouter(pool: DbPool): Router {
       const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
       const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
 
-      const conditions: string[] = [`a.account_type != 'SYSTEM_TREASURY'`];
+      const conditions: string[] = [`a.account_type NOT IN ('SYSTEM_TREASURY', 'ADMIN_DEMO')`];
       const params: unknown[] = [];
 
       if (q) {
@@ -155,6 +170,9 @@ export function createAdminRouter(pool: DbPool): Router {
            t.amount_cents,
            t.currency,
            t.description,
+           t.destination_bank,
+           t.destination_account,
+           t.is_demo,
            t.created_at,
            da.account_number AS debit_account_number,
            ca.account_number AS credit_account_number,
@@ -586,6 +604,78 @@ export function createAdminRouter(pool: DbPool): Router {
       });
 
       res.json({ ok: true });
+    }
+  );
+
+  // Admin Demo Wallet (non-withdrawable demo funds for simulated bank transfers)
+  router.get(
+    '/demo-wallet',
+    requireRole('ADMIN'),
+    async (req: AuthenticatedRequest, res) => {
+      const wallet = await getOrCreateAdminDemoAccount(pool, req.user!.id);
+      res.json({
+        accountNumber: wallet.accountNumber,
+        balanceCents: wallet.balanceCents,
+        withdrawable: false,
+      });
+    }
+  );
+
+  router.post(
+    '/demo-wallet/add',
+    requireRole('ADMIN'),
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = demoAddSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid demo amount' });
+        return;
+      }
+      try {
+        const result = await addAdminDemoFunds(pool, {
+          adminUserId: req.user!.id,
+          actorRole: req.user!.role,
+          amountCents: parsed.data.amountCents,
+          description: parsed.data.description,
+          ipAddress: getClientIp(req),
+        });
+        res.status(201).json(result);
+      } catch (err) {
+        if (err instanceof BankingError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        throw err;
+      }
+    }
+  );
+
+  router.post(
+    '/demo-wallet/send',
+    requireRole('ADMIN'),
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = demoSendSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid demo transfer payload' });
+        return;
+      }
+      try {
+        const result = await sendAdminDemoTransfer(pool, {
+          adminUserId: req.user!.id,
+          actorRole: req.user!.role,
+          toBank: parsed.data.toBank,
+          toAccountNumber: parsed.data.toAccountNumber,
+          amountCents: parsed.data.amountCents,
+          description: parsed.data.description,
+          ipAddress: getClientIp(req),
+        });
+        res.status(201).json(result);
+      } catch (err) {
+        if (err instanceof BankingError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        throw err;
+      }
     }
   );
 

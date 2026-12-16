@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   Activity,
   DollarSign,
@@ -9,11 +9,13 @@ import {
   MessageSquare,
   RefreshCw,
   Search,
+  Send,
   ShieldAlert,
   Sliders,
   Unlock,
   UserPlus,
   Users,
+  Wallet,
 } from 'lucide-react';
 import {
   Account,
@@ -21,6 +23,7 @@ import {
   apiFetch,
   AuditLog,
   downloadCsv,
+  EXTERNAL_BANKS,
   formatMoney,
   Role,
   SupportMessage,
@@ -40,6 +43,14 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [demoBalanceCents, setDemoBalanceCents] = useState(0);
+  const [demoAccountNumber, setDemoAccountNumber] = useState('');
+  const [demoAddDollars, setDemoAddDollars] = useState('31500');
+  const [demoSendBank, setDemoSendBank] = useState<string>(EXTERNAL_BANKS[0]);
+  const [demoSendAccount, setDemoSendAccount] = useState('');
+  const [demoSendDollars, setDemoSendDollars] = useState('');
+  const [demoSendNote, setDemoSendNote] = useState('');
+  const [demoBusy, setDemoBusy] = useState(false);
 
   const canModifyAccounts = role === 'ADMIN';
   const canAdjustLimits = role === 'ADMIN';
@@ -61,6 +72,12 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
     if (canViewAudit) {
       const auditRes = await apiFetch<{ logs: AuditLog[] }>('/admin/audit-logs');
       setAuditLogs(auditRes.logs);
+    }
+
+    if (canModifyAccounts) {
+      const demoRes = await apiFetch<{ accountNumber: string; balanceCents: number }>('/admin/demo-wallet');
+      setDemoAccountNumber(demoRes.accountNumber);
+      setDemoBalanceCents(demoRes.balanceCents);
     }
   }
 
@@ -229,6 +246,77 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
     }
   }
 
+  async function handleAddDemoMoney(amountDollarsOverride?: number) {
+    const raw = amountDollarsOverride ?? Number(demoAddDollars);
+    const cents = Math.round(raw * 100);
+    if (!Number.isFinite(cents) || cents <= 0) {
+      setError('Enter a valid positive demo amount');
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    setDemoBusy(true);
+    try {
+      const res = await apiFetch<{ referenceCode: string; balanceAfterCents: number }>(
+        '/admin/demo-wallet/add',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            amountCents: cents,
+            description: 'Admin dashboard demo funds top-up (Non-withdrawable)',
+          }),
+        }
+      );
+      setDemoBalanceCents(res.balanceAfterCents);
+      setSuccess(`Added ${formatMoney(cents)} demo funds (${res.referenceCode}). Non-withdrawable.`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add demo funds');
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
+  async function handleSendDemoToBank(e: FormEvent) {
+    e.preventDefault();
+    const cents = Math.round(Number(demoSendDollars) * 100);
+    if (!Number.isFinite(cents) || cents <= 0) {
+      setError('Enter a valid positive transfer amount');
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    setDemoBusy(true);
+    try {
+      const res = await apiFetch<{
+        referenceCode: string;
+        toBank: string;
+        toAccountNumber: string;
+        balanceAfterCents: number;
+      }>('/admin/demo-wallet/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          toBank: demoSendBank,
+          toAccountNumber: demoSendAccount,
+          amountCents: cents,
+          description: demoSendNote || 'Admin demo bank transfer',
+        }),
+      });
+      setDemoBalanceCents(res.balanceAfterCents);
+      setDemoSendAccount('');
+      setDemoSendDollars('');
+      setDemoSendNote('');
+      setSuccess(
+        `Demo transfer sent to ${res.toBank} (${res.toAccountNumber}) — Ref ${res.referenceCode}. Note: Non-withdrawable demo funds.`
+      );
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send demo transfer');
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   const openSupportCount = supportMessages.filter((m) => m.status === 'OPEN').length;
 
   const totalCustomerBalance = accounts.reduce(
@@ -302,6 +390,137 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
           </div>
         </div>
       </div>
+
+      {canModifyAccounts && (
+        <div className="card" style={{ borderColor: 'rgba(251, 191, 36, 0.35)' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.75rem',
+              marginBottom: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Wallet size={18} color="#fbbf24" />
+                <strong style={{ fontSize: '1.05rem' }}>Admin Demo Wallet</strong>
+                <span className="badge badge-frozen">NON-WITHDRAWABLE DEMO FUNDS</span>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.25rem' }}>
+                Wallet {demoAccountNumber || 'DEMO'} · Add demo funds (e.g. $31,500) and simulate sending to any external bank. Funds are not withdrawable.
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div className="label" style={{ marginBottom: '0.15rem' }}>Demo Balance</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 700, color: '#fbbf24' }}>
+                {formatMoney(demoBalanceCents)}
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '0.65rem',
+              alignItems: 'center',
+              paddingBottom: '1rem',
+              marginBottom: '1rem',
+              borderBottom: '1px solid var(--border)',
+            }}
+          >
+            <button
+              type="button"
+              className="btn"
+              disabled={demoBusy}
+              onClick={() => handleAddDemoMoney(31500)}
+            >
+              <DollarSign size={15} /> + Add $31,500 Demo
+            </button>
+            <input
+              className="input"
+              type="number"
+              min="1"
+              step="0.01"
+              style={{ width: '160px' }}
+              value={demoAddDollars}
+              onChange={(e) => setDemoAddDollars(e.target.value)}
+              placeholder="Custom USD"
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={demoBusy}
+              onClick={() => handleAddDemoMoney()}
+            >
+              Add Custom Demo Amount
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleSendDemoToBank}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '0.75rem',
+              alignItems: 'end',
+            }}
+          >
+            <div>
+              <label className="label">Destination Bank</label>
+              <select
+                className="select"
+                value={demoSendBank}
+                onChange={(e) => setDemoSendBank(e.target.value)}
+              >
+                {EXTERNAL_BANKS.map((bank) => (
+                  <option key={bank} value={bank}>
+                    {bank}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Recipient Account / Handle</label>
+              <input
+                className="input"
+                required
+                value={demoSendAccount}
+                onChange={(e) => setDemoSendAccount(e.target.value)}
+                placeholder="Account #, email, or $tag"
+              />
+            </div>
+            <div>
+              <label className="label">Amount (USD)</label>
+              <input
+                className="input"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+                value={demoSendDollars}
+                onChange={(e) => setDemoSendDollars(e.target.value)}
+                placeholder="e.g. 5000.00"
+              />
+            </div>
+            <div>
+              <label className="label">Description</label>
+              <input
+                className="input"
+                value={demoSendNote}
+                onChange={(e) => setDemoSendNote(e.target.value)}
+                placeholder="Demo payout note"
+              />
+            </div>
+            <button type="submit" className="btn" disabled={demoBusy}>
+              <Send size={14} /> {demoBusy ? 'Sending...' : 'Send to Bank (Demo)'}
+            </button>
+          </form>
+        </div>
+      )}
 
       <div
         className="card"

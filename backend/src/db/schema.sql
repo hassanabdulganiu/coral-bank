@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   id UUID PRIMARY KEY,
   account_number TEXT NOT NULL UNIQUE,
   user_id UUID REFERENCES users(id),
-  account_type TEXT NOT NULL CHECK (account_type IN ('CHECKING', 'SAVINGS', 'SYSTEM_TREASURY')),
+  account_type TEXT NOT NULL CHECK (account_type IN ('CHECKING', 'SAVINGS', 'SYSTEM_TREASURY', 'ADMIN_DEMO')),
   currency TEXT NOT NULL DEFAULT 'USD',
   balance_cents BIGINT NOT NULL DEFAULT 0,
   daily_transfer_limit_cents BIGINT NOT NULL DEFAULT 1000000,
@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS transactions (
   amount_cents BIGINT NOT NULL CHECK (amount_cents > 0),
   currency TEXT NOT NULL DEFAULT 'USD',
   description TEXT NOT NULL DEFAULT '',
+  destination_bank TEXT,
+  destination_account TEXT,
+  is_demo BOOLEAN NOT NULL DEFAULT FALSE,
   initiated_by UUID REFERENCES users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -72,6 +75,37 @@ CREATE TABLE IF NOT EXISTS support_messages (
   replied_by UUID REFERENCES users(id),
   replied_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS destination_bank TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS destination_account TEXT;
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS marketplace_products (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
+  price_cents BIGINT,
+  currency TEXT NOT NULL DEFAULT 'USD',
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'SOLD_OUT')),
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS marketplace_orders (
+  id UUID PRIMARY KEY,
+  user_id UUID REFERENCES users(id),
+  customer_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  notes TEXT NOT NULL DEFAULT '',
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL DEFAULT 'NEW' CHECK (status IN ('NEW', 'CONTACTED', 'COMPLETED', 'CANCELLED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_accounts_user_id ON accounts(user_id);

@@ -5,6 +5,7 @@ import type { DbPool } from './db/pool.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createCustomerRouter } from './routes/customer.js';
+import { createMarketplaceRouter } from './routes/marketplace.js';
 import { createSupportRouter } from './routes/support.js';
 
 export function createApp(pool: DbPool) {
@@ -24,6 +25,7 @@ export function createApp(pool: DbPool) {
   });
 
   app.use('/api/auth', createAuthRouter(pool));
+  app.use('/api/market', createMarketplaceRouter(pool));
   app.use('/api', createSupportRouter(pool));
   app.use('/api', createCustomerRouter(pool));
   app.use('/api/admin', createAdminRouter(pool));

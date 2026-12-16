@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyRound, Landmark, LogOut, ShieldCheck } from 'lucide-react';
+import { KeyRound, Landmark, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react';
 import {
   apiFetch,
   AuthUser,
@@ -10,11 +10,13 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { CustomerLanding } from './components/CustomerLanding';
 import { CustomerPortal } from './components/CustomerPortal';
 import { LoginView } from './components/LoginView';
+import { Marketplace } from './components/Marketplace';
 import { SecurityModal } from './components/SecurityModal';
 
-type Portal = 'customer' | 'staff' | 'admin';
+type Portal = 'customer' | 'staff' | 'admin' | 'market';
 
 function getPortalFromPath(): Portal {
+  if (window.location.pathname.startsWith('/market')) return 'market';
   if (window.location.pathname.startsWith('/admin')) return 'admin';
   if (window.location.pathname.startsWith('/staff')) return 'staff';
   return 'customer';
@@ -46,7 +48,13 @@ export function App() {
 
   function navigatePortal(next: Portal) {
     const targetPath =
-      next === 'admin' ? '/admin' : next === 'staff' ? '/staff' : '/';
+      next === 'market'
+        ? '/market'
+        : next === 'admin'
+        ? '/admin'
+        : next === 'staff'
+        ? '/staff'
+        : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -73,12 +81,27 @@ export function App() {
     );
   }
 
+  if (portal === 'market') {
+    return (
+      <Marketplace
+        user={user}
+        onBack={() => {
+          if (!user) navigatePortal('customer');
+          else if (user.role === 'ADMIN') navigatePortal('admin');
+          else if (user.role === 'CUSTOMER') navigatePortal('customer');
+          else navigatePortal('staff');
+        }}
+      />
+    );
+  }
+
   if (!user) {
     if (portal === 'customer') {
       return (
         <CustomerLanding
           onNavigateStaff={() => navigatePortal('staff')}
           onNavigateAdmin={() => navigatePortal('admin')}
+          onNavigateMarket={() => navigatePortal('market')}
           onSuccess={handleLoginSuccess}
         />
       );
@@ -196,6 +219,13 @@ export function App() {
             <span className="app-user-label" style={{ fontSize: '0.875rem', color: 'var(--muted)' }}>
               {user.fullName} ({user.email})
             </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => navigatePortal('market')}
+            >
+              <ShoppingBag size={15} /> Marketplace
+            </button>
             <button
               type="button"
               className="btn btn-secondary"
