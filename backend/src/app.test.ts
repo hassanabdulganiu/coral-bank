@@ -464,6 +464,15 @@ describe('CoreBank API Integration', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     assert.equal(accsRes.status, 200);
     assert.equal(accsRes.body.accounts.length, 0);
+
+    // Admin can adjust the date of the demo transaction
+    const customDate = '2026-11-10T14:30:00.000Z';
+    const dateRes = await request(app)
+      .patch(`/api/admin/transactions/${sendRes.body.transactionId}/date`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ createdAt: customDate });
+    assert.equal(dateRes.status, 200);
+    assert.equal(dateRes.body.createdAt, customDate);
   });
 });
 

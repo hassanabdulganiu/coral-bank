@@ -317,6 +317,33 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
     }
   }
 
+  async function handleUpdateTransactionDate(txn: AdminTransaction) {
+    const currentLocal = new Date(txn.created_at).toISOString().slice(0, 16);
+    const raw = window.prompt(
+      `Enter new date/time (YYYY-MM-DD HH:MM or ISO) for ${txn.reference_code}:`,
+      currentLocal.replace('T', ' ')
+    );
+    if (!raw) return;
+    const parsedDate = new Date(raw.trim());
+    if (Number.isNaN(parsedDate.getTime())) {
+      setError('Invalid date/time format. Use e.g. 2026-12-15 14:30');
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+    try {
+      await apiFetch(`/admin/transactions/${txn.id}/date`, {
+        method: 'PATCH',
+        body: JSON.stringify({ createdAt: parsedDate.toISOString() }),
+      });
+      setSuccess(`Updated date for ${txn.reference_code} to ${parsedDate.toLocaleString()}`);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update transaction date');
+    }
+  }
+
   const openSupportCount = supportMessages.filter((m) => m.status === 'OPEN').length;
 
   const totalCustomerBalance = accounts.reduce(
@@ -756,6 +783,7 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
                 <th>Amount</th>
                 <th>Initiated By</th>
                 <th>Description</th>
+                {canModifyAccounts && <th>Controls</th>}
               </tr>
             </thead>
             <tbody>
@@ -777,6 +805,18 @@ export function AdminDashboard({ role }: AdminDashboardProps) {
                     {t.initiated_by_email || 'system'}
                   </td>
                   <td>{t.description}</td>
+                  {canModifyAccounts && (
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
+                        onClick={() => handleUpdateTransactionDate(t)}
+                      >
+                        Edit Date
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

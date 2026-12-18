@@ -61,6 +61,12 @@ const demoSendSchema = z.object({
   description: z.string().max(200).optional(),
 });
 
+const updateTransactionDateSchema = z.object({
+  createdAt: z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
+    message: 'Invalid date format',
+  }),
+});
+
 export function createAdminRouter(pool: DbPool): Router {
   const router = Router();
   router.use(requireAuth);
@@ -676,6 +682,54 @@ export function createAdminRouter(pool: DbPool): Router {
         }
         throw err;
       }
+    }
+  );
+
+  router.patch(
+    '/transactions/:id/date',
+    requireRole('ADMIN'),
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = updateTransactionDateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid date payload' });
+        return;
+      }
+
+      const nextDate = new Date(parsed.data.createdAt);
+      const existing = await pool.query<{ id: string; reference_code: string; created_at: string }>(
+        `SELECT id, reference_code, created_at FROM transactions WHERE id = $1`,
+        [req.params.id]
+      );
+      const txn = existing.rows[0];
+      if (!txn) {
+        res.status(404).json({ error: 'Transaction not found' });
+        return;
+      }
+
+      await pool.query(`UPDATE transactions SET created_at = $1 WHERE id = $2`, [
+        nextDate.toISOString(),
+        txn.id,
+      ]);
+      await pool.query(`UPDATE ledger_entries SET created_at = $1 WHERE transaction_id = $2`, [
+        nextDate.toISOString(),
+        txn.id,
+      ]);
+
+      await recordAuditLog(pool, {
+        actorUserId: req.user!.id,
+        actorRole: req.user!.role,
+        action: 'ADMIN_TRANSACTION_DATE_UPDATED',
+        targetType: 'TRANSACTION',
+        targetId: txn.id,
+        metadata: {
+          referenceCode: txn.reference_code,
+          previousDate: txn.created_at,
+          newDate: nextDate.toISOString(),
+        },
+        ipAddress: getClientIp(req),
+      });
+
+      res.json({ id: txn.id, createdAt: nextDate.toISOString() });
     }
   );
 
