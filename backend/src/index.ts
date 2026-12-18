@@ -5,7 +5,6 @@ import { createApp } from './app.js';
 import { runMigrations } from './db/migrate.js';
 import { createPool, isUsingInMemoryDb } from './db/pool.js';
 import { seedDatabase } from './db/seed.js';
-import { seedMarketplace } from './db/seedMarketplace.js';
 
 const PORT = Number(process.env.PORT || 4000);
 
@@ -17,7 +16,6 @@ function getApp(): Promise<Express> {
       const pool = createPool();
       await runMigrations(pool);
       await seedDatabase(pool);
-      await seedMarketplace(pool);
       return createApp(pool);
     })();
     appPromise.catch(() => {

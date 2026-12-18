@@ -16,7 +16,6 @@ import { PasswordInput } from './PasswordInput';
 interface CustomerLandingProps {
   onNavigateStaff: () => void;
   onNavigateAdmin: () => void;
-  onNavigateMarket: () => void;
   onSuccess: (user: AuthUser) => void;
 }
 
@@ -87,7 +86,6 @@ const TRUST_PILLARS = [
 export function CustomerLanding({
   onNavigateStaff,
   onNavigateAdmin,
-  onNavigateMarket,
   onSuccess,
 }: CustomerLandingProps) {
   const [authModal, setAuthModal] = useState<'login' | 'register' | null>(null);
@@ -296,22 +294,6 @@ export function CustomerLanding({
             >
               CONTACT
             </a>
-            <button
-              type="button"
-              onClick={onNavigateMarket}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#ff5a36',
-                font: 'inherit',
-                fontWeight: 700,
-                letterSpacing: 'inherit',
-                cursor: 'pointer',
-                padding: 0,
-              }}
-            >
-              MARKETPLACE
-            </button>
           </nav>
 
           <button
@@ -728,20 +710,6 @@ export function CustomerLanding({
         >
           <span>© {new Date().getFullYear()} Coral Banks. All rights reserved.</span>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={onNavigateMarket}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#cbd5e1',
-                fontSize: '0.78rem',
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
-            >
-              Marketplace →
-            </button>
             <button
               type="button"
               onClick={onNavigateStaff}
